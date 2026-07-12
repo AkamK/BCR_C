@@ -42,9 +42,18 @@
 /* Private variables ---------------------------------------------------------*/
 TIM_HandleTypeDef htim1;
 TIM_HandleTypeDef htim2;
+TIM_HandleTypeDef htim3;
 TIM_HandleTypeDef htim4;
 
 /* USER CODE BEGIN PV */
+MotorDriver wheel = {
+    .htim       = &htim3,
+    .channel    = TIM_CHANNEL_4,
+    .ph_port    = GPIOC,
+    .ph_pin     = GPIO_PIN_8,
+    .sleep_port = GPIOC,
+    .sleep_pin  = GPIO_PIN_7,
+};
 
 /* USER CODE END PV */
 
@@ -54,6 +63,7 @@ static void MX_GPIO_Init(void);
 static void MX_TIM1_Init(void);
 static void MX_TIM2_Init(void);
 static void MX_TIM4_Init(void);
+static void MX_TIM3_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -95,21 +105,8 @@ int main(void)
   MX_TIM1_Init();
   MX_TIM2_Init();
   MX_TIM4_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-
-//  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9,  GPIO_PIN_SET); /* SLEEP = enable */
-//  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_10, GPIO_PIN_SET); /* PH = forward */
-//
-//  __HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1, 4200);  /* 50% */
-//  HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
-
-  //MOTOR ENCODER
-//  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_11, GPIO_PIN_SET); /* SLEEP high = enable */
-//  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_12, GPIO_PIN_SET); /* PH = forward */
-//
-//  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, 4200);  /* 50% duty */
-//  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
-
 
   /* USER CODE END 2 */
 
@@ -120,34 +117,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-  	  __HAL_TIM_SET_COUNTER(&htim2, 0);
-     HAL_TIM_Encoder_Start(&htim2, TIM_CHANNEL_ALL);
 
-     HAL_GPIO_WritePin(GPIOE, GPIO_PIN_11, GPIO_PIN_SET);
-     HAL_Delay(2);
 
-     /* Forward to 180 degrees */
-     HAL_GPIO_WritePin(GPIOE, GPIO_PIN_12, GPIO_PIN_RESET);
-     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, 4200);
-     HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
-
-     while ((int32_t)__HAL_TIM_GET_COUNTER(&htim2) < 3266) {}
-
-     /* Stop and wait */
-     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, 0);
-     HAL_Delay(1000);
-
-     /* Reverse back to 0 */
-     HAL_GPIO_WritePin(GPIOE, GPIO_PIN_12, GPIO_PIN_SET);
-     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, 4200);
-
-     while ((int32_t)__HAL_TIM_GET_COUNTER(&htim2) > 0) {}
-
-     /* Stop */
-     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, 0);
-     HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_3);
-
-     HAL_Delay(1000);
   }
   /* USER CODE END 3 */
 }
@@ -308,6 +279,55 @@ static void MX_TIM2_Init(void)
 }
 
 /**
+  * @brief TIM3 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM3_Init(void)
+{
+
+  /* USER CODE BEGIN TIM3_Init 0 */
+
+  /* USER CODE END TIM3_Init 0 */
+
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+  TIM_OC_InitTypeDef sConfigOC = {0};
+
+  /* USER CODE BEGIN TIM3_Init 1 */
+
+  /* USER CODE END TIM3_Init 1 */
+  htim3.Instance = TIM3;
+  htim3.Init.Prescaler = 0;
+  htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim3.Init.Period = 8399;
+  htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_PWM_Init(&htim3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sConfigOC.OCMode = TIM_OCMODE_PWM1;
+  sConfigOC.Pulse = 0;
+  sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
+  sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
+  if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_4) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM3_Init 2 */
+
+  /* USER CODE END TIM3_Init 2 */
+  HAL_TIM_MspPostInit(&htim3);
+
+}
+
+/**
   * @brief TIM4 Initialization Function
   * @param None
   * @retval None
@@ -372,12 +392,16 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOE, GPIO_PIN_11|GPIO_PIN_12, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9|GPIO_PIN_10, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_7|GPIO_PIN_8, GPIO_PIN_RESET);
 
   /*Configure GPIO pin : PE10 */
   GPIO_InitStruct.Pin = GPIO_PIN_10;
@@ -398,6 +422,13 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PC7 PC8 */
+  GPIO_InitStruct.Pin = GPIO_PIN_7|GPIO_PIN_8;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
