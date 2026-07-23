@@ -46,7 +46,7 @@ TIM_HandleTypeDef htim3;
 TIM_HandleTypeDef htim4;
 
 /* USER CODE BEGIN PV */
-MotorDriver wheel = {
+MotorDriver um1 = {
     .htim       = &htim3,
     .channel    = TIM_CHANNEL_4,
     .ph_port    = GPIOC,
@@ -107,6 +107,8 @@ int main(void)
   MX_TIM4_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
+  //INTIALZIE ALL THE MOTORS
+  Motor_Init(&um1);
 
   /* USER CODE END 2 */
 
@@ -117,6 +119,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  Motor_Drive(&um1, 1, 50);
 
 
   }
